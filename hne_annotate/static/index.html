@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HnE Annotate</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="toolbar">
+    <div class="group" role="group" aria-label="Tool">
+      <button class="tool" data-tool="lasso" title="Lasso: trace an outline to create a cell (L)&#10;Shift: add to selected cell · Alt: cut out">Lasso <kbd>L</kbd></button>
+      <button class="tool" data-tool="brush" title="Brush: paint the selected cell, or a new one (B)">Brush <kbd>B</kbd></button>
+      <button class="tool" data-tool="eraser" title="Eraser (E)">Eraser <kbd>E</kbd></button>
+    </div>
+    <div class="group">
+      <label title="Brush / eraser diameter in image pixels ([ and ])">Size
+        <input id="brushSize" type="range" min="1" max="150" value="12">
+        <span id="brushSizeVal" class="num">12</span>
+      </label>
+    </div>
+    <div class="group">
+      <label title="New strokes only fill background and the active cell, never other cells (P)">
+        <input id="preserve" type="checkbox" checked> Preserve cells <kbd>P</kbd></label>
+    </div>
+    <div class="group">
+      <label title="Show masks (H)"><input id="showMasks" type="checkbox" checked> Masks <kbd>H</kbd></label>
+      <label title="Outlines only (O)"><input id="outlines" type="checkbox"> Outlines <kbd>O</kbd></label>
+      <label title="Fill opacity">Opacity
+        <input id="opacity" type="range" min="0" max="100" value="40">
+      </label>
+    </div>
+    <div class="group">
+      <button id="undoBtn" title="Undo (Ctrl+Z)">Undo</button>
+      <button id="redoBtn" title="Redo (Ctrl+Shift+Z / Ctrl+Y)">Redo</button>
+    </div>
+    <div class="spacer"></div>
+    <span id="saveBadge" class="badge saved" title="Masks are saved automatically (Ctrl+S saves now)">Saved</span>
+    <button id="helpBtn" title="Keyboard shortcuts (?)">?</button>
+  </header>
+
+  <aside id="files">
+    <div class="panel-head">
+      <span>Images</span>
+      <span id="progress" class="muted"></span>
+      <button id="refreshBtn" class="icon" title="Rescan folder">&#x21bb;</button>
+    </div>
+    <div class="panel-tools">
+      <input id="filter" type="search" placeholder="Filter…" autocomplete="off" spellcheck="false">
+      <label title="Hide images that already have a mask"><input id="hideDone" type="checkbox"> todo</label>
+    </div>
+    <ul id="fileList" class="list"></ul>
+    <div id="folderPath" class="muted small"></div>
+  </aside>
+
+  <main id="stage">
+    <canvas id="view"></canvas>
+    <div id="emptyMsg" class="center-msg hidden"></div>
+  </main>
+
+  <aside id="cells">
+    <div class="panel-head">
+      <span>Cells</span>
+      <span id="cellCount" class="muted"></span>
+      <button id="newCellBtn" class="icon" title="New cell: deselect so the brush starts a new cell (N)">+</button>
+    </div>
+    <ul id="cellList" class="list"></ul>
+    <div class="cell-actions">
+      <button id="deleteCellBtn" title="Delete selected cell (Del)">Delete cell</button>
+    </div>
+  </aside>
+
+  <footer id="status">
+    <span id="stName"></span>
+    <span id="stSize"></span>
+    <span id="stPos"></span>
+    <span id="stCell"></span>
+    <span id="stZoom"></span>
+    <span id="stMode" class="muted"></span>
+  </footer>
+</div>
+
+<div id="help" class="overlay hidden" role="dialog" aria-label="Keyboard shortcuts">
+  <div class="dialog">
+    <h2>Shortcuts</h2>
+    <table>
+      <tr><td><kbd>L</kbd> drag</td><td>Lasso: trace an outline → new cell</td></tr>
+      <tr><td><kbd>Shift</kbd>+lasso</td><td>Add region to selected cell (or the cell under the start)</td></tr>
+      <tr><td><kbd>Alt</kbd>+lasso</td><td>Cut region out of cells</td></tr>
+      <tr><td><kbd>B</kbd> / <kbd>E</kbd></td><td>Brush (selected cell, or a new one) / Eraser</td></tr>
+      <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Brush size</td></tr>
+      <tr><td>Click / right-click</td><td>Select cell (left-click in lasso mode, right-click in any mode)</td></tr>
+      <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+click</td><td>Delete cell under cursor</td></tr>
+      <tr><td><kbd>Del</kbd> / <kbd>Backspace</kbd></td><td>Delete selected cell</td></tr>
+      <tr><td><kbd>N</kbd> / <kbd>Esc</kbd></td><td>New cell (deselect) / cancel lasso, deselect</td></tr>
+      <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Next / previous cell</td></tr>
+      <tr><td>Wheel</td><td>Zoom at cursor</td></tr>
+      <tr><td>Right/middle drag, <kbd>Space</kbd>+drag</td><td>Pan</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Fit image to window</td></tr>
+      <tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>Previous / next image</td></tr>
+      <tr><td><kbd>H</kbd> / <kbd>O</kbd></td><td>Show/hide masks / outlines only</td></tr>
+      <tr><td><kbd>P</kbd></td><td>Toggle "preserve cells"</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo / redo</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save now (autosave is always on)</td></tr>
+    </table>
+    <p class="muted small">Masks: <code id="helpMaskDir"></code> · 16-bit PNG, 0 = background, 1…n = cells</p>
+    <button id="helpClose">Close</button>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<script type="module" src="/static/main.js"></script>
+</body>
+</html>

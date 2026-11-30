@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hne-annotate"
+version = "0.1.0"
+description = "Fast browser-based instance segmentation annotator for H&E images (cellpose-style label masks)"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "numpy",
+    "pillow",
+    "tifffile",
+]
+
+[project.optional-dependencies]
+tiff = ["imagecodecs"]
+test = ["pytest"]
+
+[project.scripts]
+hne-annotate = "hne_annotate.server:main"
+
+[tool.setuptools]
+packages = ["hne_annotate"]
+
+[tool.setuptools.package-data]
+hne_annotate = ["static/*"]
