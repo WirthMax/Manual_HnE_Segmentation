@@ -71,11 +71,12 @@ my_folder/
 | Action | How |
 |---|---|
 | **Draw a new cell** | Lasso tool (`L`, default): hold the left mouse button, trace the outline and release. |
-| Add a region to a cell | `Shift` + lasso. It adds to the selected cell, or to the cell where you start. |
-| Cut a region away | `Alt` + lasso. |
+| **Draw a new cell, cellpose-style** | Cellpose tool (`C`): click once to start, then move along the outline **without holding** the button. The mask closes when you return to the small circle at the start point. Click again to close it early, `Esc` cancels. You can zoom and pan while tracing. |
+| Add a region to a cell | `Shift` + lasso (or `Shift` on the cellpose start click). It adds to the selected cell, or to the cell where you start. |
+| Cut a region away | `Alt` + lasso (or `Alt` on the cellpose start click). |
 | Brush / eraser | `B` / `E`. The brush paints the selected cell, or a new cell when nothing is selected. `[` `]` change the size. |
 | Start a new cell with the brush | `N` (deselects) |
-| Select a cell | Left-click it (lasso tool) or right-click it (any tool). You can also click it in the cell list. |
+| Select a cell | Left-click it (lasso tool) or right-click it (any tool, including cellpose). You can also click it in the cell list. |
 | Next / previous cell | `Tab` / `Shift+Tab`. The view centres on the cell. |
 | **Delete a cell** | `Ctrl`/`⌘` + click it, or `Del` / `Backspace` for the selected cell. |
 | Zoom | Mouse wheel (zooms at the cursor), `+` / `-`, and `F` to fit the image to the window. |

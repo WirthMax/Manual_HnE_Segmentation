@@ -53,6 +53,9 @@ export class Viewer {
     // tool preview state (set by the app)
     this.lassoPts = null;
     this.lassoMode = 'new';
+    this.traceStart = null; // cellpose-style tracing: start point (image coords)
+    this.traceArmed = false; // true once the cursor has left the closing circle
+    this.traceCloseR = 8; // css px
     this.cursor = null; // {x, y} in css px
     this.brushRadius = 0; // image px, 0 = no brush cursor
     this.brushErase = false;
@@ -215,12 +218,21 @@ export class Viewer {
 
     // screen-space decorations
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const color = this.lassoMode === 'cut' ? '#ff6b6b' : this.lassoMode === 'add' ? '#ffd84d' : '#ffffff';
+    if (this.traceStart) {
+      const sx = this.traceStart.x * s + this.tx, sy = this.traceStart.y * s + this.ty;
+      ctx.beginPath();
+      ctx.arc(sx, sy, this.traceCloseR, 0, Math.PI * 2);
+      ctx.fillStyle = this.traceArmed ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.12)';
+      ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = color; ctx.stroke();
+    }
     if (this.lassoPts && this.lassoPts.length > 1) {
       const pts = this.lassoPts;
       ctx.beginPath();
       ctx.moveTo(pts[0].x * s + this.tx, pts[0].y * s + this.ty);
       for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x * s + this.tx, pts[k].y * s + this.ty);
-      const color = this.lassoMode === 'cut' ? '#ff6b6b' : this.lassoMode === 'add' ? '#ffd84d' : '#ffffff';
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.stroke();
       ctx.lineWidth = 1.5; ctx.strokeStyle = color; ctx.stroke();
       ctx.setLineDash([4, 4]);

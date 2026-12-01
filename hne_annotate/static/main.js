@@ -31,6 +31,11 @@ const S = {
 const P = { mode: null, startX: 0, startY: 0, lastX: 0, lastY: 0, moved: 0, pts: null,
   lassoMode: 'new', target: 0, brushId: 0, brushPrev: null, space: false, button: 0 };
 
+// cellpose-style tracing: click to start, move (no button held), closes near the start point
+const TRACE_CLOSE_PX = 8;  // css px: entering this circle around the start closes the outline
+const TRACE_ARM_PX = 16;   // css px: must first move this far away from the start
+const T = { active: false, pts: null, mode: 'new', target: 0, armed: false };
+
 // --------------------------------------------------------------------------- toasts
 function toast(msg, isError = false, ms = 3500) {
   const el = document.createElement('div');
@@ -393,10 +398,13 @@ function deleteCell(id) {
 // --------------------------------------------------------------------------- tools
 function editable() { return S.cur && !S.cur.readOnly; }
 
+const isBrushTool = (t) => t === 'brush' || t === 'eraser';
+
 function setTool(t) {
+  if (T.active && t !== 'cellpose') resetTrace();
   S.tool = t;
   for (const b of document.querySelectorAll('button.tool')) b.classList.toggle('active', b.dataset.tool === t);
-  viewer.brushRadius = t === 'lasso' ? 0 : S.brushSize / 2;
+  viewer.brushRadius = isBrushTool(t) ? S.brushSize / 2 : 0;
   viewer.brushErase = t === 'eraser';
   updateCursor();
   viewer.requestRender();
@@ -407,7 +415,7 @@ function setBrushSize(v) {
   S.brushSize = Math.max(1, Math.min(150, Math.round(v)));
   $('brushSize').value = S.brushSize;
   $('brushSizeVal').textContent = S.brushSize;
-  if (S.tool !== 'lasso') viewer.brushRadius = S.brushSize / 2;
+  if (isBrushTool(S.tool)) viewer.brushRadius = S.brushSize / 2;
   viewer.requestRender();
 }
 
@@ -421,8 +429,8 @@ function updateCursor() {
   const c = $('view');
   if (P.mode === 'pan') c.style.cursor = 'grabbing';
   else if (P.space) c.style.cursor = 'grab';
-  else if (S.tool === 'lasso') c.style.cursor = 'crosshair';
-  else c.style.cursor = 'none';
+  else if (isBrushTool(S.tool)) c.style.cursor = 'none';
+  else c.style.cursor = 'crosshair';
 }
 
 function updateUndoButtons() {
@@ -455,8 +463,9 @@ function updateStatusZoom() {
   $('stZoom').textContent = `${Math.round(viewer.scale * 100)}%`;
 }
 function updateStatusMode() {
-  const tool = { lasso: 'Lasso', brush: 'Brush', eraser: 'Eraser' }[S.tool];
-  $('stMode').textContent = `${tool}${S.preserve ? ' · preserve cells' : ' · overwrite'}`;
+  const tool = { lasso: 'Lasso', brush: 'Brush', eraser: 'Eraser', cellpose: 'Cellpose' }[S.tool];
+  const hint = T.active ? ' · tracing: return to the start circle (or click) to close, Esc cancels' : '';
+  $('stMode').textContent = `${tool}${S.preserve ? ' · preserve cells' : ' · overwrite'}${hint}`;
 }
 viewer.onRender = updateStatusZoom;
 
@@ -473,8 +482,80 @@ function cancelInteraction() {
   P.mode = null;
   P.pts = null;
   viewer.lassoPts = null;
+  if (T.active) resetTrace();
   viewer.requestRender();
   updateCursor();
+}
+
+/** Lasso/trace modifiers: Alt = cut, Shift = add to selected cell (or the cell under the start). */
+function polygonMode(e, img) {
+  if (e.altKey) return { mode: 'cut', target: 0 };
+  if (e.shiftKey) {
+    const target = S.selected || S.cur.labels.get(img.x, img.y);
+    return target ? { mode: 'add', target } : { mode: 'new', target: 0 };
+  }
+  return { mode: 'new', target: 0 };
+}
+
+function applyPolygonEdit(pts, mode, target) {
+  if (!editable()) return;
+  const res = S.cur.labels.applyPolygon(pts, mode, target, S.preserve, rasterCanvas);
+  if (res.changed) {
+    if (res.id) setSelected(res.id);
+    changed();
+  }
+}
+
+function startTrace(img, e) {
+  const pm = polygonMode(e, img);
+  T.active = true;
+  T.armed = false;
+  T.pts = [img];
+  T.mode = pm.mode;
+  T.target = pm.target;
+  viewer.lassoPts = T.pts;
+  viewer.lassoMode = T.mode;
+  viewer.traceStart = img;
+  viewer.traceArmed = false;
+  updateStatusMode();
+  viewer.requestRender();
+}
+
+function resetTrace() {
+  T.active = false;
+  T.pts = null;
+  T.armed = false;
+  viewer.lassoPts = null;
+  viewer.traceStart = null;
+  viewer.traceArmed = false;
+  updateStatusMode();
+  viewer.requestRender();
+}
+
+function finishTrace() {
+  const { pts, mode, target } = T;
+  resetTrace();
+  if (S.cur && pts) applyPolygonEdit(pts, mode, target);
+}
+
+/** Add hover points to the trace; close it once the cursor returns to the start circle. */
+function traceMove(e) {
+  const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  const s = viewer.scale;
+  for (const ev of events.length ? events : [e]) {
+    const q = localXY(ev);
+    const last = T.pts[T.pts.length - 1];
+    if (Math.hypot(q.x - (last.x * s + viewer.tx), q.y - (last.y * s + viewer.ty)) < 1.5) continue;
+    T.pts.push(viewer.toImage(q.x, q.y));
+    const st = T.pts[0];
+    const d = Math.hypot(q.x - (st.x * s + viewer.tx), q.y - (st.y * s + viewer.ty));
+    if (!T.armed) {
+      if (d > TRACE_ARM_PX) { T.armed = true; viewer.traceArmed = true; }
+    } else if (d <= TRACE_CLOSE_PX) {
+      finishTrace();
+      return;
+    }
+  }
 }
 
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -495,20 +576,23 @@ canvas.addEventListener('pointerdown', (e) => {
   }
   if (e.button !== 0) return;
 
+  if (S.tool === 'cellpose' && T.active) { finishTrace(); return; } // click closes the outline early
+
   if (e.ctrlKey || e.metaKey) { // delete cell under cursor
     deleteCell(S.cur.labels.get(img.x, img.y));
     return;
   }
+
+  if (S.tool === 'cellpose') { startTrace(img, e); return; }
+
   canvas.setPointerCapture(e.pointerId);
 
   if (S.tool === 'lasso') {
     P.mode = 'lasso';
     P.pts = [img];
-    if (e.altKey) { P.lassoMode = 'cut'; P.target = 0; }
-    else if (e.shiftKey) {
-      P.target = S.selected || S.cur.labels.get(img.x, img.y);
-      P.lassoMode = P.target ? 'add' : 'new';
-    } else { P.lassoMode = 'new'; P.target = 0; }
+    const pm = polygonMode(e, img);
+    P.lassoMode = pm.mode;
+    P.target = pm.target;
     viewer.lassoMode = P.lassoMode;
     viewer.lassoPts = P.pts;
     return;
@@ -554,6 +638,7 @@ canvas.addEventListener('pointermove', (e) => {
       P.brushPrev = img;
     }
   }
+  if (T.active && P.mode !== 'pan') traceMove(e);
   P.lastX = x; P.lastY = y;
   viewer.requestRender();
   updateStatusCell();
@@ -579,12 +664,8 @@ function finishPointer(e, cancelled = false) {
     if (cancelled) { viewer.requestRender(); return; }
     if (wasClick) {
       setSelected(L.get(img.x, img.y));
-    } else if (editable()) {
-      const res = L.applyPolygon(pts, P.lassoMode, P.target, S.preserve, rasterCanvas);
-      if (res.changed) {
-        if (res.id) setSelected(res.id);
-        changed();
-      }
+    } else {
+      applyPolygonEdit(pts, P.lassoMode, P.target);
     }
   } else if (mode === 'brush') {
     if (L.commit()) {
@@ -637,10 +718,15 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'ArrowLeft' || k === 'PageUp') stepImage(-1);
   else if (k === 'Tab') stepCell(e.shiftKey ? -1 : 1);
   else if (k === 'Delete' || k === 'Backspace') deleteCell(S.selected);
-  else if (k === 'Escape') { if (P.mode === 'lasso') cancelInteraction(); else setSelected(0); }
+  else if (k === 'Escape') {
+    if (T.active) resetTrace();
+    else if (P.mode === 'lasso') cancelInteraction();
+    else setSelected(0);
+  }
   else if (k === 'l' || k === 'L') setTool('lasso');
   else if (k === 'b' || k === 'B') setTool('brush');
   else if (k === 'e' || k === 'E') setTool('eraser');
+  else if (k === 'c' || k === 'C') setTool('cellpose');
   else if (k === 'n' || k === 'N') { setSelected(0); toast('New cell: next brush stroke starts a new cell', false, 1500); }
   else if (k === '[') setBrushSize(S.brushSize > 10 ? S.brushSize / 1.2 : S.brushSize - 1);
   else if (k === ']') setBrushSize(S.brushSize >= 10 ? S.brushSize * 1.2 : S.brushSize + 1);
@@ -717,6 +803,7 @@ window.addEventListener('beforeunload', (e) => {
 
 // --------------------------------------------------------------------------- start
 canvas.tabIndex = 0;
+viewer.traceCloseR = TRACE_CLOSE_PX;
 setTool('lasso');
 setBrushSize(S.brushSize);
 updateStatusMode();
@@ -730,4 +817,4 @@ updateBadge();
 })();
 
 // expose for debugging / automated tests
-window.__annotator = { S, viewer, openImage, saveNow, waitForSave };
+window.__annotator = { S, T, viewer, openImage, saveNow, waitForSave };

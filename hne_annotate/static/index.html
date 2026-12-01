@@ -13,6 +13,7 @@
       <button class="tool" data-tool="lasso" title="Lasso: trace an outline to create a cell (L)&#10;Shift: add to selected cell · Alt: cut out">Lasso <kbd>L</kbd></button>
       <button class="tool" data-tool="brush" title="Brush: paint the selected cell, or a new one (B)">Brush <kbd>B</kbd></button>
       <button class="tool" data-tool="eraser" title="Eraser (E)">Eraser <kbd>E</kbd></button>
+      <button class="tool" data-tool="cellpose" title="Cellpose-style: click to start, move along the outline without holding;&#10;closes when you return to the start circle (click closes early, Esc cancels) (C)&#10;Shift at start: add to selected cell · Alt: cut out">Cellpose <kbd>C</kbd></button>
     </div>
     <div class="group">
       <label title="Brush / eraser diameter in image pixels ([ and ])">Size
@@ -89,6 +90,7 @@
       <tr><td><kbd>Shift</kbd>+lasso</td><td>Add region to selected cell (or the cell under the start)</td></tr>
       <tr><td><kbd>Alt</kbd>+lasso</td><td>Cut region out of cells</td></tr>
       <tr><td><kbd>B</kbd> / <kbd>E</kbd></td><td>Brush (selected cell, or a new one) / Eraser</td></tr>
+      <tr><td><kbd>C</kbd> click</td><td>Cellpose: click to start, move along the outline (no holding); closes when you return to the start circle. Click closes early, <kbd>Esc</kbd> cancels. Zoom/pan work while tracing; <kbd>Shift</kbd>/<kbd>Alt</kbd> at the start click add/cut</td></tr>
       <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Brush size</td></tr>
       <tr><td>Click / right-click</td><td>Select cell (left-click in lasso mode, right-click in any mode)</td></tr>
       <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+click</td><td>Delete cell under cursor</td></tr>
