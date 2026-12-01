@@ -428,7 +428,7 @@ function setPreserve(v) {
 function updateCursor() {
   const c = $('view');
   if (P.mode === 'pan') c.style.cursor = 'grabbing';
-  else if (P.space) c.style.cursor = 'grab';
+  else if (P.space || S.tool === 'grab') c.style.cursor = 'grab';
   else if (isBrushTool(S.tool)) c.style.cursor = 'none';
   else c.style.cursor = 'crosshair';
 }
@@ -463,7 +463,7 @@ function updateStatusZoom() {
   $('stZoom').textContent = `${Math.round(viewer.scale * 100)}%`;
 }
 function updateStatusMode() {
-  const tool = { lasso: 'Lasso', brush: 'Brush', eraser: 'Eraser', cellpose: 'Cellpose' }[S.tool];
+  const tool = { lasso: 'Lasso', brush: 'Brush', eraser: 'Eraser', cellpose: 'Cellpose', grab: 'Grab' }[S.tool];
   const hint = T.active ? ' · tracing: return to the start circle (or click) to close, Esc cancels' : '';
   $('stMode').textContent = `${tool}${S.preserve ? ' · preserve cells' : ' · overwrite'}${hint}`;
 }
@@ -567,7 +567,7 @@ canvas.addEventListener('pointerdown', (e) => {
   P.startX = P.lastX = x; P.startY = P.lastY = y; P.moved = 0; P.button = e.button;
   const img = viewer.toImage(x, y);
 
-  if (e.button === 1 || e.button === 2 || (e.button === 0 && P.space)) {
+  if (e.button === 1 || e.button === 2 || (e.button === 0 && (P.space || S.tool === 'grab'))) {
     P.mode = 'pan';
     canvas.setPointerCapture(e.pointerId);
     updateCursor();
@@ -656,7 +656,9 @@ function finishPointer(e, cancelled = false) {
   const img = viewer.toImage(x, y);
 
   if (mode === 'pan') {
-    if (wasClick && P.button === 2 && !cancelled) setSelected(L.get(img.x, img.y)); // right-click = pick
+    // right-click (any tool) or a plain left-click with the grab tool = pick the cell under the cursor
+    const pick = P.button === 2 || (P.button === 0 && S.tool === 'grab' && !P.space);
+    if (wasClick && pick && !cancelled) setSelected(L.get(img.x, img.y));
   } else if (mode === 'lasso') {
     const pts = P.pts;
     P.pts = null;
@@ -727,6 +729,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'b' || k === 'B') setTool('brush');
   else if (k === 'e' || k === 'E') setTool('eraser');
   else if (k === 'c' || k === 'C') setTool('cellpose');
+  else if (k === 'g' || k === 'G') setTool('grab');
   else if (k === 'n' || k === 'N') { setSelected(0); toast('New cell: next brush stroke starts a new cell', false, 1500); }
   else if (k === '[') setBrushSize(S.brushSize > 10 ? S.brushSize / 1.2 : S.brushSize - 1);
   else if (k === ']') setBrushSize(S.brushSize >= 10 ? S.brushSize * 1.2 : S.brushSize + 1);

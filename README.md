@@ -80,7 +80,7 @@ my_folder/
 | Next / previous cell | `Tab` / `Shift+Tab`. The view centres on the cell. |
 | **Delete a cell** | `Ctrl`/`⌘` + click it, or `Del` / `Backspace` for the selected cell. |
 | Zoom | Mouse wheel (zooms at the cursor), `+` / `-`, and `F` to fit the image to the window. |
-| Pan | Right- or middle-drag, or hold `Space` and drag. |
+| Pan | Grab tool (`G`): left-drag moves the image at the current zoom, never draws, and a click selects a cell. In any tool you can also right- or middle-drag, or hold `Space` and drag. |
 | **Next / previous image** | `→` / `←`, or click a file in the list. |
 | Show/hide masks · outlines only | `H` · `O`. There is also an opacity slider in the toolbar. |
 | Preserve cells | `P` (on by default). New strokes then never paint over other cells; turn it off to overwrite. |

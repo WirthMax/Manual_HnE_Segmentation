@@ -14,6 +14,7 @@
       <button class="tool" data-tool="brush" title="Brush: paint the selected cell, or a new one (B)">Brush <kbd>B</kbd></button>
       <button class="tool" data-tool="eraser" title="Eraser (E)">Eraser <kbd>E</kbd></button>
       <button class="tool" data-tool="cellpose" title="Cellpose-style: click to start, move along the outline without holding;&#10;closes when you return to the start circle (click closes early, Esc cancels) (C)&#10;Shift at start: add to selected cell · Alt: cut out">Cellpose <kbd>C</kbd></button>
+      <button class="tool" data-tool="grab" title="Grab: left-drag moves the image, nothing is drawn; click selects a cell (G)">Grab <kbd>G</kbd></button>
     </div>
     <div class="group">
       <label title="Brush / eraser diameter in image pixels ([ and ])">Size
@@ -98,7 +99,8 @@
       <tr><td><kbd>N</kbd> / <kbd>Esc</kbd></td><td>New cell (deselect) / cancel lasso, deselect</td></tr>
       <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Next / previous cell</td></tr>
       <tr><td>Wheel</td><td>Zoom at cursor</td></tr>
-      <tr><td>Right/middle drag, <kbd>Space</kbd>+drag</td><td>Pan</td></tr>
+      <tr><td><kbd>G</kbd> drag</td><td>Grab: move the image with the left mouse button (nothing is drawn; click selects a cell)</td></tr>
+      <tr><td>Right/middle drag, <kbd>Space</kbd>+drag</td><td>Pan (in any tool)</td></tr>
       <tr><td><kbd>F</kbd></td><td>Fit image to window</td></tr>
       <tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>Previous / next image</td></tr>
       <tr><td><kbd>H</kbd> / <kbd>O</kbd></td><td>Show/hide masks / outlines only</td></tr>
