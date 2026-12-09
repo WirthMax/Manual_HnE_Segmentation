@@ -3,6 +3,7 @@
 
 export const MAX_LABEL = 65535;
 const MAX_UNDO = 200;
+export const MIN_AREA = 5; // cells (or split-off pieces) smaller than this are erased
 
 class Growable {
   constructor(Type, cap = 1024) { this.Type = Type; this.a = new Type(cap); this.n = 0; }
@@ -109,11 +110,20 @@ export class Labels {
     this.markDirty(x, y, x, y);
   }
 
-  /** Finish the current op; returns true if anything changed. */
-  commit() {
+  /**
+   * Finish the current op; returns true if anything changed.
+   * Cells touched by the op (or all cells if `all`) are first split into connected
+   * components and components below MIN_AREA are erased, as part of the same undo step.
+   */
+  commit(all = false) {
     const op = this.op;
+    if (!op) return false;
+    const ids = new Set(all ? this.cellIds() : []);
+    for (let k = 0; k < op.idx.n; k++) { ids.add(op.old.a[k]); ids.add(this.data[op.idx.a[k]]); }
+    ids.delete(0);
+    this.splitAndPrune([...ids]);
     this.op = null;
-    if (!op || op.idx.n === 0) return false;
+    if (op.idx.n === 0) return false;
     const idx = op.idx.done();
     const old = op.old.done();
     const neu = new Uint16Array(idx.length);
@@ -122,6 +132,50 @@ export class Labels {
     if (this.undoStack.length > MAX_UNDO) this.undoStack.shift();
     this.redoStack.length = 0;
     return true;
+  }
+
+  /**
+   * Inside an open op: give each 8-connected piece of a cell its own id (the largest piece
+   * keeps the original id) and erase pieces smaller than MIN_AREA pixels.
+   */
+  splitAndPrune(ids) {
+    const W = this.w, d = this.data;
+    for (const [id, b] of this.bboxes(ids)) {
+      const bw = b.x1 - b.x0 + 1, bh = b.y1 - b.y0 + 1;
+      const seen = new Uint8Array(bw * bh);
+      const pieces = [];
+      for (let ly = 0; ly < bh; ly++) {
+        for (let lx = 0; lx < bw; lx++) {
+          const l0 = ly * bw + lx;
+          if (seen[l0] || d[(b.y0 + ly) * W + b.x0 + lx] !== id) continue;
+          seen[l0] = 1;
+          const px = [], stack = [l0];
+          while (stack.length) {
+            const l = stack.pop(), x = l % bw, y = (l - x) / bw;
+            px.push((b.y0 + y) * W + b.x0 + x);
+            for (let dy = -1; dy <= 1; dy++) {
+              const ny = y + dy;
+              if (ny < 0 || ny >= bh) continue;
+              for (let dx = -1; dx <= 1; dx++) {
+                const nx = x + dx;
+                if (nx < 0 || nx >= bw) continue;
+                const n = ny * bw + nx;
+                if (seen[n] || d[(b.y0 + ny) * W + b.x0 + nx] !== id) continue;
+                seen[n] = 1;
+                stack.push(n);
+              }
+            }
+          }
+          pieces.push(px);
+        }
+      }
+      pieces.sort((a, b2) => b2.length - a.length);
+      pieces.forEach((px, k) => {
+        if (px.length >= MIN_AREA && k === 0) return; // largest piece keeps the id
+        const v = px.length < MIN_AREA ? 0 : this.nextId();
+        for (const i of px) this.set(i, v);
+      });
+    }
   }
 
   _apply(rec, vals) {

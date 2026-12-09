@@ -307,6 +307,7 @@ async function openImage(idx) {
   $('stName').textContent = name;
   $('stSize').textContent = `${w}×${h}`;
   updateBadge();
+  if (!readOnly) { labels.begin(); if (labels.commit(true)) changed(); } // split / prune loaded masks (undoable)
   updateUndoButtons();
   renderCellList();
   prefetchAround(idx);
