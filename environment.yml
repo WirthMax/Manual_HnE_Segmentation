@@ -1,0 +1,13 @@
+name: hne-annotate
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - numpy
+  - pillow
+  - tifffile
+  - imagecodecs  # compressed TIFFs (LZW/JPEG/zstd)
+  - pytest
+  - pip
+  - pip:
+      - -e .

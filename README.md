@@ -20,6 +20,13 @@ pip install -e .
 pip install imagecodecs
 ```
 
+Or with conda, from a clone (includes `imagecodecs` and `pytest`):
+
+```bash
+conda env create -f environment.yml
+conda activate hne-annotate
+```
+
 ## Run
 
 ```bash
