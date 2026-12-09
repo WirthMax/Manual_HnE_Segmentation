@@ -413,7 +413,7 @@ function setTool(t) {
 }
 
 function setBrushSize(v) {
-  S.brushSize = Math.max(1, Math.min(150, Math.round(v)));
+  S.brushSize = Math.max(1, Math.min(30, Math.round(v)));
   $('brushSize').value = S.brushSize;
   $('brushSizeVal').textContent = S.brushSize;
   if (isBrushTool(S.tool)) viewer.brushRadius = S.brushSize / 2;
@@ -732,8 +732,8 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'c' || k === 'C') setTool('cellpose');
   else if (k === 'g' || k === 'G') setTool('grab');
   else if (k === 'n' || k === 'N') { setSelected(0); toast('New cell: next brush stroke starts a new cell', false, 1500); }
-  else if (k === '[') setBrushSize(S.brushSize > 10 ? S.brushSize / 1.2 : S.brushSize - 1);
-  else if (k === ']') setBrushSize(S.brushSize >= 10 ? S.brushSize * 1.2 : S.brushSize + 1);
+  else if (k === '[') setBrushSize(S.brushSize - 1);
+  else if (k === ']') setBrushSize(S.brushSize + 1);
   else if (k === 'f' || k === 'F' || k === '0') viewer.fit();
   else if (k === 'h' || k === 'H') toggleMasks();
   else if (k === 'o' || k === 'O') toggleOutlines();
@@ -769,6 +769,8 @@ for (const b of document.querySelectorAll('button.tool')) {
   b.addEventListener('click', () => { setTool(b.dataset.tool); b.blur(); });
 }
 $('brushSize').addEventListener('input', (e) => setBrushSize(Number(e.target.value)));
+$('sizeDownBtn').addEventListener('click', (e) => { setBrushSize(S.brushSize - 1); e.target.blur(); });
+$('sizeUpBtn').addEventListener('click', (e) => { setBrushSize(S.brushSize + 1); e.target.blur(); });
 $('preserve').addEventListener('change', (e) => { setPreserve(e.target.checked); e.target.blur(); });
 $('showMasks').addEventListener('change', (e) => { viewer.showMasks = e.target.checked; viewer.requestRender(); e.target.blur(); });
 $('outlines').addEventListener('change', (e) => { viewer.outlines = !e.target.checked; toggleOutlines(); e.target.blur(); });

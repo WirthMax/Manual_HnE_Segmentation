@@ -18,9 +18,11 @@
     </div>
     <div class="group">
       <label title="Brush / eraser diameter in image pixels ([ and ])">Size
-        <input id="brushSize" type="range" min="1" max="150" value="12">
+        <input id="brushSize" type="range" min="1" max="30" value="12">
         <span id="brushSizeVal" class="num">12</span>
       </label>
+      <button id="sizeDownBtn" class="icon" title="Smaller brush ([)" aria-label="Smaller brush">−</button>
+      <button id="sizeUpBtn" class="icon" title="Larger brush (])" aria-label="Larger brush">+</button>
     </div>
     <div class="group">
       <label title="New strokes only fill background and the active cell, never other cells (P)">
